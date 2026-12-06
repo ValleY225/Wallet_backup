@@ -1,0 +1,8 @@
+ORIGINAL_KEY=originals/CWFB-STUDENT07-RUN01/e32954a6-1529-4198-97e2-72c2bbf59356/sample.txt
+Deleted original object for the recovery exercise: originals/CWFB-STUDENT07-RUN01/e32954a6-1529-4198-97e2-72c2bbf59356/sample.txt
+
+aws: [ERROR]: An error occurred (404) when calling the HeadObject operation: Not Found
+{"file_id":"e32954a6-1529-4198-97e2-72c2bbf59356","status":"RESTORED","restored_key":"restored/CWFB-STUDENT07-RUN01/e32954a6-1529-4198-97e2-72c2bbf59356/sample.txt","sha256":"60a4849e90041ad2e2316c1ede8b727eda15a3d8d651dbe59838e624f1442f2c"}
+60a4849e90041ad2e2316c1ede8b727eda15a3d8d651dbe59838e624f1442f2c *sample.txt
+60a4849e90041ad2e2316c1ede8b727eda15a3d8d651dbe59838e624f1442f2c *restored-copy.txt
+RESTORE TEST PASSED

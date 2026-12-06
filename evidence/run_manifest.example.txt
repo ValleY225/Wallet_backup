@@ -1,0 +1,15 @@
+Student name / student ID: REPLACE
+RUN_ID: CWFB-STUDENT07-RUN01
+Git repository: campus-wallet-backup
+Final commit hash: (fill after git log -1)
+Endterm tag: endterm-pre-defense
+Host machine (OS, CPU, RAM): Windows 10, fill CPU/RAM
+Docker / Docker Compose version: fill from docker --version
+MinIO endpoint (local run: http://localhost:9000): http://localhost:9000
+S3 bucket name (mask the middle if required): campus-wallet-cwfb-student07
+Test start/end time with timezone: fill
+Integration test result: fill from pytest
+Worker-recovery test result: not required for endterm
+DB-node failure test result: not required for endterm
+Load-test result summary: not required for endterm
+Known limitations: single host; YugabyteDB and MinIO are not one atomic transaction

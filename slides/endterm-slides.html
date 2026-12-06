@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Campus Wallet — Endterm slides</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #0f172a; color: #e2e8f0; }
+    .slide { min-height: 100vh; padding: 64px 80px; page-break-after: always; border-bottom: 1px solid #334155; }
+    h1 { font-size: 2.1rem; margin: 0 0 12px; color: #f8fafc; }
+    h2 { font-size: 1.05rem; font-weight: 600; color: #38bdf8; margin: 0 0 28px; letter-spacing: .04em; text-transform: uppercase; }
+    p, li { font-size: 1.15rem; line-height: 1.5; }
+    .meta { color: #94a3b8; margin-bottom: 32px; }
+    code, kbd { font-family: Consolas, monospace; background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: .95em; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px 24px; }
+    .flow { font-family: Consolas, monospace; white-space: pre-wrap; background: #1e293b; padding: 20px; border-radius: 12px; line-height: 1.45; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #334155; }
+    th { color: #38bdf8; }
+    .num { color: #38bdf8; font-weight: 700; }
+    @media print { .slide { min-height: auto; } }
+  </style>
+</head>
+<body>
+
+<section class="slide">
+  <h2>Slide 1 of 5</h2>
+  <h1>Problem and scope</h1>
+  <p class="meta">CSS4004 · Campus Wallet file backup/recovery · RUN_ID <code>CWFB-STUDENT07-RUN01</code></p>
+  <p>If an original file in object storage is lost, the campus system must still recover <strong>byte-identical</strong> content from a verified backup — on this laptop, with no cloud account.</p>
+  <div class="grid">
+    <div class="card">
+      <strong>Endterm (this demo)</strong>
+      <ul>
+        <li>Upload API + file catalogue</li>
+        <li>SHA-256 checksums</li>
+        <li>One backup worker</li>
+        <li>Delete original → restore</li>
+        <li>One YugabyteDB node + MinIO</li>
+      </ul>
+    </div>
+    <div class="card">
+      <strong>Not this week (final)</strong>
+      <ul>
+        <li>Wallet transfers / ledger</li>
+        <li>JSON receipts</li>
+        <li>Three DB nodes / Raft</li>
+        <li>Second worker / leases</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Slide 2 of 5</h2>
+  <h1>Architecture and S3 keys</h1>
+  <div class="flow">Client
+  → FastAPI (:8000)  →  YugabyteDB yb1 (catalogue + backup_jobs)
+                     →  MinIO (:9000) originals/{RUN_ID}/{file_id}/name
+  → backup-worker-1  →  MinIO backups/{RUN_ID}/{file_id}/name
+  → restore API      →  MinIO restored/{RUN_ID}/{file_id}/name</div>
+  <p>Compose services: <code>minio</code>, <code>yb1</code>, <code>api</code>, <code>backup-worker-1</code>. Credentials only in <code>.env</code>. Objects are not public; requests must be signed.</p>
+</section>
+
+<section class="slide">
+  <h2>Slide 3 of 5</h2>
+  <h1>Checksum backup implementation</h1>
+  <ol>
+    <li><span class="num">Upload</span> — store bytes, record <code>sha256</code>, size, <code>original_key</code>, status <code>UPLOADED</code>, job <code>PENDING</code>.</li>
+    <li><span class="num">Claim</span> — worker sets <code>RUNNING</code>, <code>worker_id</code>, <code>lease_until</code>.</li>
+    <li><span class="num">Verify original</span> — <code>sha256(get_bytes(original)) == catalogue</code>.</li>
+    <li><span class="num">Copy</span> — <code>copy_object</code> to <code>backups/…</code>.</li>
+    <li><span class="num">Verify backup</span> — hash backup again; then <code>VERIFIED</code> + file <code>BACKED_UP</code>.</li>
+  </ol>
+  <p>Completion SQL includes <code>worker_id</code>: a stale worker cannot mark a job that another worker already owns.</p>
+</section>
+
+<section class="slide">
+  <h2>Slide 4 of 5</h2>
+  <h1>Loss simulation and restore</h1>
+  <ol>
+    <li>List <code>originals/{RUN_ID}/{file_id}/</code> and delete <em>only</em> that key (<code>simulate_loss.py</code>).</li>
+    <li><code>head-object</code> on the original fails; backup prefix still lists the object.</li>
+    <li><code>POST /files/{id}/restore</code> requires job <code>VERIFIED</code>.</li>
+    <li>Copy backup → <code>restored/…</code>, compare SHA-256 to catalogue, status <code>RESTORED</code>.</li>
+    <li>Download restored copy; hashes of sample and restored match.</li>
+  </ol>
+  <p><strong>Live run:</strong> <code>file_id=e32954a6-1529-4198-97e2-72c2bbf59356</code> · <code>sha256=60a4849e...42f2c</code> (sample = restored) · <code>RESTORE TEST PASSED</code></p>
+</section>
+
+<section class="slide">
+  <h2>Slide 5 of 5</h2>
+  <h1>Tests, limitations, next</h1>
+  <table>
+    <tr><th>Evidence</th><th>Expect</th></tr>
+    <tr><td><code>GET /health</code></td><td><code>ok</code> + this RUN_ID</td></tr>
+    <tr><td>pytest <code>test_upload_backup_loss_and_restore</code></td><td><strong>1 passed in 2.43s</strong> (<code>evidence/pytest-endterm.txt</code>)</td></tr>
+    <tr><td>Hash compare</td><td>sample = backup = restored</td></tr>
+  </table>
+  <ul>
+    <li>Single host: process failure, not laptop failure.</li>
+    <li>SQL catalogue and MinIO are not one atomic commit.</li>
+    <li>Checksums prove integrity, not encryption.</li>
+    <li><strong>Final plan:</strong> wallet + receipts, 3 DB nodes, 2 workers, lease and Raft experiments.</li>
+  </ul>
+</section>
+
+</body>
+</html>

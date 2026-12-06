@@ -1,0 +1,15 @@
+Student name / student ID: Yerassyl Kaiypov / S23070740
+RUN_ID: CWFB-STUDENT07-RUN01
+Git repository: campus-wallet-backup
+Final commit hash: bb845d0 (code under test; tagged endterm-pre-defense)
+Endterm tag: endterm-pre-defense
+Host machine (OS, CPU, RAM): Windows (MINGW64), Intel Core i7 14th Gen, 32 GB DDR5
+Docker / Docker Compose version: Docker 29.5.3 (build d1c06ef) / Docker Compose v5.1.4
+MinIO endpoint (local run: http://localhost:9000): http://localhost:9000
+S3 bucket name (mask the middle if required): campus-wallet-cwfb-student07
+Test start/end time with timezone: 2026-12-07T04:06:49+05:00 to 2026-12-07T04:08:25+05:00
+Integration test result: 1 passed, 2 warnings in 2.43s (tests/test_integration.py::test_upload_backup_loss_and_restore)
+Worker-recovery test result: not required for endterm
+DB-node failure test result: not required for endterm
+Load-test result summary: not required for endterm
+Known limitations: single host; YugabyteDB and MinIO are not one atomic transaction; SHA-256 proves integrity, not encryption
